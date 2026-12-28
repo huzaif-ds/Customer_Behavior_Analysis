@@ -1,12 +1,20 @@
 select * from customer limit 20;
 
-SELECT
-    customer_id,
-    "purchase_amount_(usd)" AS purchase_amount
-FROM customer;
-
-ALTER TABLE customer
-RENAME COLUMN "purchase_amount_(usd)" TO purchase_amount;
+-- Rename the imported column once; subsequent runs keep the existing name.
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'customer'
+          AND column_name = 'purchase_amount_(usd)'
+    ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'customer'
+          AND column_name = 'purchase_amount'
+    ) THEN
+        ALTER TABLE customer RENAME COLUMN "purchase_amount_(usd)" TO purchase_amount;
+    END IF;
+END $$;
 
 SELECT customer_id, purchase_amount
 FROM customer;

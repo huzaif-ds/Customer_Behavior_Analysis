@@ -19,7 +19,7 @@ group by gender;
  --Q2. Which customers used a discount but still spent more than the average purchase
  select customer_id, purchase_amount
  from customer
- where discount_applied = 'Yes' and purchase_amount >= (select AVG(purchase_amount) from customer);
+ where discount_applied = 'Yes' and purchase_amount > (select AVG(purchase_amount) from customer);
 
 
 --03.Which are the top 5 products  with the highest average review rating?
@@ -39,7 +39,7 @@ where shipping_type in ('Standard','Express')
 group by shipping_type;
 
 
- --Q5. Do subscribed customers spend more? Compare Compare average spend and total revenue between subscribers and non-subscribers.
+ --Q5. Do subscribed customers spend more? Compare average spend and total revenue between subscribers and non-subscribers.
 
 select subscription_status,
 COUNT (customer_id) as total_customers,
@@ -47,7 +47,7 @@ ROUND(AVG(purchase_amount),2) as avg_spend,
 ROUND(SUM(purchase_amount),2) as total_revenue
 from customer
 group by subscription_status
-order by total_revenue, avg_spend desc;
+order by total_revenue desc, avg_spend desc;
 
 
 --Q6. Which 5 products have the highest percentage of purchases with discounts applied?
@@ -102,12 +102,20 @@ SELECT
 FROM item_counts
 WHERE item_rank <= 3;
 
- --Q9. Are customers who are repeat buyers (more than 5 previous purchases) also likely to
-select subscription_status,
-count (customer_id) as repeat_buyers
-from customer
-where previous_purchases > 5
-group by subscription_status;
+--Q9. Are repeat buyers more likely to subscribe than other customers?
+WITH buyer_groups AS (
+    SELECT customer_id, subscription_status,
+        CASE WHEN previous_purchases > 5 THEN 'Repeat buyers'
+             ELSE 'Other buyers' END AS buyer_group
+    FROM customer
+    WHERE previous_purchases IS NOT NULL AND subscription_status IN ('Yes', 'No')
+)
+SELECT buyer_group,
+    COUNT(*) AS customers,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE subscription_status = 'Yes') / COUNT(*), 2) AS subscription_rate_pct
+FROM buyer_groups
+GROUP BY buyer_group
+ORDER BY subscription_rate_pct DESC;
 
 --Q10. What is the revenue contribution of each age group?
 select age_group,

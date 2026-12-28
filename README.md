@@ -10,7 +10,7 @@ This project explores shopping patterns across 3,900 customer records using Pyth
 
 ## Dashboard
 
-![Customer Behavior Dashboard](images/dashboard.png)
+![Customer Behavior Dashboard](dashboard.png)
 
 ## Key findings
 
